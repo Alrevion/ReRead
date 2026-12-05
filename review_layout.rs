@@ -72,7 +72,7 @@ pub(crate) fn place(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, block: u
     new.props.space_before = Some(if side { rp.space_before } else { 3.0 });
     new.props.space_before_auto = Some(false);
     if side {
-        if rp.page_break_before && !pb.fresh() {
+        if rp.page_break_before && !pb.at_page_top() && !pb.web {
             pb.new_page(block, body_top);
         }
         old.props.page_break_before = Some(false);

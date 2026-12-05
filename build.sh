@@ -89,7 +89,7 @@ STEP=release   # a tag that is not a release is not tried again every day
 
 STEP=download
 [[ -d "$SRC/.git" ]] || git clone -q --depth 1 --branch "$TAG" https://github.com/storytold/wordcraft "$SRC"
-git -C "$SRC" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git -C "$SRC" fetch -q --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+git -C "$SRC" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git -C "$SRC" fetch -q --depth 1 origin "refs/tags/${TAG}:refs/tags/${TAG}"   # braces: zsh reads $TAG:r as a modifier
 git -C "$SRC" checkout -qf "refs/tags/$TAG"
 # translations and dictionaries, pinned by the release itself
 REV=$(<"$SRC/craft-i18n.rev")

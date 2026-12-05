@@ -35,9 +35,13 @@ def call(method, **params):
         key = (SETTINGS / f"control-key.local-{PORT}").read_text().strip()
         with socket.create_connection(("127.0.0.1", PORT), timeout=60) as sock:
             f = sock.makefile("rw", encoding="utf-8")
-            f.write(json.dumps({"id": 1, "key": key, "method": method, "params": params}) + "\n")
-            f.flush()
-            reply = json.loads(f.readline())
+            # WordCraft 0.20+: the first line of a connection authenticates it, then the request
+            for line in ({"id": 0, "method": "auth", "params": {"token": key}}, {"id": 1, "method": method, "params": params}):
+                f.write(json.dumps(line) + "\n")
+                f.flush()
+                reply = json.loads(f.readline())
+                if not reply.get("ok"):
+                    break
     except (OSError, ValueError) as e:
         raise ConnectionError(f"WordCraft is not reachable: {e}")
     if not reply.get("ok"):

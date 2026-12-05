@@ -57,6 +57,9 @@ def logic():
     # a newer copy is told from another document of the same name by its words
     assert r.similar("Своё\nТекст владельца, 7 дней.", "# Своё\n\nТекст владельца, 10 дней.")
     assert not r.similar("Своё\nТекст владельца, 7 дней.", "# Другое\n\nСовсем иной документ про погоду и море.")
+    # zsh reads an unbraced `$TAG:r` as a modifier (it broke the 0.20.1 download): build.sh braces them
+    code = re.sub(r"#.*", "", (Path(__file__).parent / "build.sh").read_text()).replace("$0:A:h", "")
+    assert not re.search(r"\$[A-Za-z_]\w*:[A-Za-z]", code), re.search(r".*\$[A-Za-z_]\w*:[A-Za-z].*", code)[0]
 
 
 def refused(fn, *a, **k):

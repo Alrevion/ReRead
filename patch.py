@@ -11,18 +11,19 @@ CHANGES = [
     ("crates/engine/src/session/history.rs", "core.last_modified_by = self.author.clone();",
      "core.creator.clear();\n        core.last_modified_by.clear();"),
     # window title
-    ("apps/wordcraft/src/main.rs", '.with_title("WordCraft")', '.with_title("ReRead")'),
+    ("apps/wordcraft/src/main.rs",
+     ".with_title(wordcraft_ui_egui::os_window::name_for(wordcraft_ui_egui::os_window::identity()))",
+     '.with_title("ReRead")'),
+    # and each window's title (not `name_for` itself: it also names the settings folder ReRead shares with WordCraft)
+    ("crates/ui-egui/src/windows.rs", "channel_title(name, dirty, crate::os_window::name_for(crate::os_window::identity()))",
+     'channel_title(name, dirty, "ReRead")'),
+    ("crates/ui-egui/src/windows.rs", "return crate::os_window::name_for(crate::os_window::identity()).to_string();",
+     'return "ReRead".to_string();'),
+    ("crates/ui-egui/src/windows.rs", "None => crate::os_window::name_for(crate::os_window::identity()).to_string(),",
+     'None => "ReRead".to_string(),'),
     # ReRead always runs the control channel for Claude: still start on File › Home, where a file can be dropped
-    ("apps/wordcraft/src/main.rs", "&& !sample && control_port.is_none() {", "&& !sample {"),
-    # ⌘Q comes from the macOS menu, and winit ended the app at once: make it a close request, which
-    # asks Save / Don't Save / Cancel about every unsaved document (winit is already in Cargo.lock)
-    ("apps/wordcraft/Cargo.toml", "[target.'cfg(target_os = \"macos\")'.dependencies]\n",
-     "[target.'cfg(target_os = \"macos\")'.dependencies]\nwinit = { version = \"0.30\", default-features = false }\n"),
-    ("apps/wordcraft/src/main.rs", "    #[cfg(all(unix, not(target_os = \"macos\")))]\n    {\n        let (x11, why)",
-     "    #[cfg(target_os = \"macos\")]\n    {\n        options.event_loop_builder = Some(Box::new(|b| {\n"
-     "            use winit::platform::macos::EventLoopBuilderExtMacOS;\n"
-     "            b.with_close_requested_on_terminate(true);\n        }));\n    }\n"
-     "    #[cfg(all(unix, not(target_os = \"macos\")))]\n    {\n        let (x11, why)"),
+    ("apps/wordcraft/src/main.rs", "&& !sample && control.port.is_none() {", "&& !sample {"),
+    # (⌘Q asks about unsaved documents upstream since 0.20: its native menu runs ui.quit)
     # on the page, a paragraph with tracked text changes shows its old version above or beside the
     # new one, with the document's formatting (review.rs); the screen only, output keeps review 0
     ("crates/layout/src/lib.rs", "pub mod wordart;\nmod work;\n",
@@ -44,23 +45,28 @@ CHANGES = [
     # what goes with it (compare.rs): the bar over the page with the versions beside it, and under
     # each changed paragraph Accept / Reject / Comment for every changed sentence
     ("crates/ui-egui/src/lib.rs", "pub mod md_source;\n", "pub mod md_source;\npub mod compare;\n"),
-    ("crates/ui-egui/src/app/frame.rs", "                    canvas::show(self, ui);\n",
-     "                    crate::compare::bar(self, ui);\n                    canvas::show(self, ui);\n"),
-    ("crates/ui-egui/src/canvas.rs", "        // Find › Reading Highlight. Its places are the document's, not the preview's.\n",
-     "        crate::compare::on_page(app, ui, &layout, &|pi, x, y, w, h| {\n"
-     "            let pr = rects.get(pi)?;\n"
-     "            let scale = layout.pages.get(pi).map_or(geo.scale, |page| page_screen_scale(*pr, page, geo.scale));\n"
-     "            Some((Rect::from_min_size(pos2(pr.min.x + x * scale, pr.min.y + y * scale), vec2(w * scale, h * scale)), scale))\n"
+    ("crates/ui-egui/src/app/frame.rs", "                        canvas::show(app, ui);\n",
+     "                        crate::compare::bar(app, ui);\n                        canvas::show(app, ui);\n"),
+    # the rows, once the page view has placed the pages (compare.rs puts each in a layer over the page)
+    ("crates/ui-egui/src/canvas.rs", "    balloons::balloons(app, ui, &out, layout);\n",
+     "    balloons::balloons(app, ui, &out, layout);\n"
+     "    {\n"
+     "        let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(view_rect));\n"
+     "        ui.set_clip_rect(view_rect.intersect(ui.clip_rect()));\n"
+     "        crate::compare::on_page(app, &mut ui, layout, &|pi, x, y, w, h| {\n"
+     "            let p = out.pages.iter().find(|p| p.page == pi)?;\n"
+     "            let s = p.scale as f32;\n"
+     "            Some((Rect::from_min_size(p.to_screen(Point::new(f64::from(x), f64::from(y))), vec2(w * s, h * s)), s))\n"
      "        });\n"
-     "        // Find › Reading Highlight. Its places are the document's, not the preview's.\n"),
+     "    }\n"),
     # Comment, Accept and Reject on the bar that comes up over selected text
     ("crates/ui-egui/src/mini_toolbar.rs",
-     'hover_small(ui, app, "justify", "Justify", "para.justify", align == A::Justify, preview_on_hover);\n',
-     'hover_small(ui, app, "justify", "Justify", "para.justify", align == A::Justify, preview_on_hover);\n'
-     '        sep(ui, t);\n'
-     '        hover_small(ui, app, "newComment", "New Comment", "review.newComment", false, false);\n'
-     '        hover_small(ui, app, "accept", "Accept", "review.accept", false, false);\n'
-     '        hover_small(ui, app, "reject", "Reject", "review.reject", false, false);\n'),
+     "                        toggle(ui, app, id, icon, align == a, preview);\n                    }\n",
+     "                        toggle(ui, app, id, icon, align == a, preview);\n                    }\n"
+     "                    let _ = Divider::vertical().show(ui);\n"
+     "                    for (id, icon) in [(\"review.newComment\", \"newComment\"), (\"review.accept\", \"accept\"), (\"review.reject\", \"reject\")] {\n"
+     "                        toggle(ui, app, id, icon, false, false);\n"
+     "                    }\n"),
     # upstream's updater would replace ReRead with plain WordCraft
     ("apps/wordcraft/src/main.rs", "app.set_startup_update_check(true);", "app.disable_self_update();"),
     ("crates/ui-egui/src/updates_ui.rs",
@@ -68,12 +74,30 @@ CHANGES = [
      "Start WordCraft from its own menu entry to update it.",
      "ReRead updates from its own build script: ask Claude to update ReRead, or run build.sh update."),
     # the community buttons belong to upstream, not to a modified build
-    ("crates/ui-egui/src/chrome.rs", "TitleBarFit::new(room, app.ui.show_discord, control_h)",
-     "TitleBarFit::new(room, false, control_h)"),
-    ("crates/ui-egui/src/chrome.rs", "if app.ui.show_discord {", "if false {"),
-    ("crates/ui-egui/src/backstage.rs", "if app.ui.show_discord {", "if false {"),
+    ("crates/ui-egui/src/backstage.rs", "let show_discord = app.ui.show_discord;", "let show_discord = false;"),
+    ("crates/ui-egui/src/chrome/title_bar.rs", "if app.ui.show_discord {", "if false {"),
     ("crates/ui-egui/src/ribbon/review.rs",
-     '        big(ui, app, "discord", "Community\\nDiscord", "ui.discord", json!({}), false);\n', ""),
+     '        Button::command(CommandRef::new("ui.discord"))\n'
+     '            .label(tl!("Community\\nDiscord").to_string())\n'
+     '            .icon(IconId::new("discord"))\n'
+     '            .arrangement(Arrangement::Stacked)\n'
+     '            .show(ui);\n', ""),
+    ("crates/ui-egui/src/keytips.rs", 'c("Community Discord", "ui.discord"), ', ""),
+    # WordCraft's brand terms: a modified version shows neither ArtCraft's name nor its links, and may say
+    # in plain text that it is based on WordCraft by the ArtCraft team (docs/brand/LICENSE-brand.txt);
+    # the copyright line stays
+    ("crates/ui-egui/src/credits.rs",
+     '                tl!("WordCraft").to_string(),\n'
+     '                tl!("A free, open-source word processor written from scratch in Rust.\\nPart of the Crafting Apps from the ArtCraft team.")\n'
+     '                    .to_string(),\n',
+     '                "ReRead".to_string(),\n'
+     '                "Проверка договоров и предложений с Claude.\\nОснован на WordCraft от команды ArtCraft.".to_string(),\n'),
+    ("crates/ui-egui/src/credits.rs",
+     '            AboutLink::new(tl!("getartcraft.com/apps/wordcraft").to_string(), "https://getartcraft.com/apps/wordcraft"),\n'
+     '            AboutLink::new(tl!("Join us on Discord: discord.gg/artcraft").to_string(), "https://discord.gg/artcraft"),\n'
+     '            AboutLink::new(tl!("Source code: github.com/storytold/wordcraft").to_string(), "https://github.com/storytold/wordcraft"),\n',
+     '            AboutLink::new("Исходный код: github.com/alrevion/ReRead".to_string(), "https://github.com/alrevion/ReRead"),\n'
+     '            AboutLink::new("WordCraft: github.com/storytold/wordcraft".to_string(), "https://github.com/storytold/wordcraft"),\n'),
 ]
 
 

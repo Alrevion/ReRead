@@ -6,6 +6,9 @@
 //! their formatting in a tab of their own, kept in the document's `.compare` folder.
 
 use crate::WordApp;
+use craft::theme::ControlSize;
+use craft::ui::buttons::{Button, ToggleButton};
+use craft::ui::contract::{Bind, Props as _, Show as _, TooltipSpec};
 use egui::{Color32, RichText};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -52,62 +55,76 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
     if n + other == 0 && st.list.is_empty() && !read_only {
         return;
     }
-    let t = crate::theme::Tokens::get(ui.ctx());
+    // The theme's colours, the ones WordCraft's buttons here have: since 0.20 its theme no longer
+    // drives egui's own, which stay dark where the system names no appearance (#7975).
+    let env = craft::ui::runtime::env::Env::of(ui);
+    let c = &env.tokens.color;
+    let [fill, ink, muted, line] = [c.surface.chrome, c.text.normal, c.text.muted, c.line.border].map(craft::ui::style::rgba_color);
     let mut act: Option<&str> = None;
     // (older version, newer version or None: the text now)
     let mut cmp: Option<(String, Option<String>)> = None;
-    egui::Panel::top("reread_bar").frame(egui::Frame::NONE.fill(t.panel).inner_margin(egui::Margin::symmetric(12, 6))).show(ui, |ui| {
+    egui::Panel::top("reread_bar").frame(egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(12, 6))).show(ui, |ui| {
+        themed(ui, ink, line);
         ui.horizontal_wrapped(|ui| {
             if read_only {
-                ui.label(RichText::new("Сравнение версий, только просмотр: красным — как было, зелёным — как стало").strong());
+                ui.label(RichText::new("Сравнение версий, только просмотр: красным — как было, зелёным — как стало").strong().color(ink));
             } else if n + other == 0 {
                 ui.label("Правок нет");
             } else {
-                ui.label(RichText::new(waiting_label(n, other)).strong());
-                if ui.button("Принять все").clicked() {
+                ui.label(RichText::new(waiting_label(n, other)).strong().color(ink));
+                if button("Принять все", "reread-accept-all", "", ui) {
                     act = Some("review.acceptAll");
                 }
-                if ui.button("Отклонить все").clicked() {
+                if button("Отклонить все", "reread-reject-all", "", ui) {
                     act = Some("review.rejectAll");
                 }
             }
             if n > 0 || read_only {
                 ui.separator();
-                let mut mode = wordcraft_layout::review_mode();
-                ui.selectable_value(&mut mode, 1, "Столбиком").on_hover_text("Как было — сверху, как стало — снизу");
-                ui.selectable_value(&mut mode, 2, "Рядом").on_hover_text("Как было — слева, как стало — справа");
-                wordcraft_layout::set_review_mode(mode);
+                let mode = wordcraft_layout::review_mode();
+                let (mut above, mut beside) = (mode == 1, mode == 2);
+                toggle("Столбиком", "reread-above", "Как было — сверху, как стало — снизу", &mut above, ui);
+                toggle("Рядом", "reread-beside", "Как было — слева, как стало — справа", &mut beside, ui);
+                // a press on the mode already shown leaves it on
+                if above && mode != 1 {
+                    wordcraft_layout::set_review_mode(1);
+                } else if beside && mode != 2 {
+                    wordcraft_layout::set_review_mode(2);
+                }
             }
             if !st.list.is_empty() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.toggle_value(&mut st.open, format!("Версии ({})", st.list.len()));
+                    let name = format!("Версии ({})", st.list.len());
+                    toggle(&name, "reread-versions", "", &mut st.open, ui);
                 });
             }
         });
     });
     if st.open && !st.list.is_empty() {
-        egui::Panel::right("reread_version_list").resizable(false).exact_size(300.0).show(ui, |ui| {
+        let frame = egui::Frame::side_top_panel(ui.style()).fill(fill);
+        egui::Panel::right("reread_version_list").frame(frame).resizable(false).exact_size(300.0).show(ui, |ui| {
+            themed(ui, ink, line);
             ui.add_space(6.0);
             ui.heading("Версии");
-            ui.label(RichText::new("Каждая версия — текст после правки. Сравнение открывается в отдельном окне, с оформлением.").color(t.text_dim));
+            ui.label(RichText::new("Каждая версия — текст после правки. Сравнение открывается в отдельном окне, с оформлением.").color(muted));
             if let Some(e) = &st.error {
                 ui.colored_label(Color32::from_rgb(200, 40, 40), e);
             }
             ui.add_space(6.0);
             egui::ScrollArea::vertical().show(ui, |ui| {
                 for (k, v) in st.list.iter().enumerate().rev() {
-                    egui::Frame::NONE.stroke(egui::Stroke::new(1.0, t.border_strong)).corner_radius(6).inner_margin(8).show(ui, |ui| {
+                    egui::Frame::NONE.stroke(egui::Stroke::new(1.0, line)).corner_radius(6).inner_margin(8).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            ui.strong(&v.stem);
-                            ui.label(RichText::new(when(&v.time)).color(t.text_dim));
+                            ui.label(RichText::new(&v.stem).strong().color(ink));
+                            ui.label(RichText::new(when(&v.time)).color(muted));
                         });
                         ui.label(why(&v.why));
                         ui.horizontal(|ui| {
-                            if k > 0 && ui.small_button("Что изменилось").on_hover_text("Эта версия против предыдущей").clicked() {
+                            if k > 0 && button("Что изменилось", ("reread-changed", k), "Эта версия против предыдущей", ui) {
                                 cmp = Some((st.list[k - 1].stem.clone(), Some(v.stem.clone())));
                             }
-                            if ui.small_button("Сравнить с текущим").on_hover_text("Эта версия против текста сейчас").clicked() {
+                            if button("Сравнить с текущим", ("reread-vs-now", k), "Эта версия против текста сейчас", ui) {
                                 cmp = Some((v.stem.clone(), None));
                             }
                         });
@@ -124,6 +141,28 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
         st.error = compare(app, d, &old, new.as_deref()).err().map(|e| format!("Не получилось сравнить: {e}"));
     }
     ui.ctx().data_mut(|d| d.insert_temp(id, st));
+}
+
+/// egui's own text and lines in the theme's colours (strong text keeps egui's: give it `ink`).
+fn themed(ui: &mut egui::Ui, ink: Color32, line: Color32) {
+    let v = ui.visuals_mut();
+    v.override_text_color = Some(ink);
+    v.widgets.noninteractive.bg_stroke.color = line;
+}
+
+/// A small button of WordCraft's own kind: since 0.20 WordCraft's widgets lie over a plain egui
+/// button in the window and take its presses.
+fn button(name: &str, salt: impl egui::AsIdSalt, tip: &str, ui: &mut egui::Ui) -> bool {
+    let b = Button::new(name.to_string()).id_salt(salt).size(ControlSize::Sm);
+    let b = if tip.is_empty() { b } else { b.tooltip(TooltipSpec::new(tip.to_string())) };
+    b.show(ui).clicked()
+}
+
+/// The same for a button that stays on or off.
+fn toggle(name: &str, salt: &str, tip: &str, on: &mut bool, ui: &mut egui::Ui) {
+    let b = ToggleButton::new(name.to_string(), Bind::bound(on)).id_salt(salt).size(ControlSize::Sm);
+    let b = if tip.is_empty() { b } else { b.tooltip(TooltipSpec::new(tip.to_string())) };
+    let _ = b.show(ui);
 }
 
 /// Under each changed paragraph's new version, in the room the layout left there: Accept, Reject
@@ -194,33 +233,39 @@ pub fn on_page(
             rows.push((start, end, r, label(p, a, z, changed.len()), scale));
         }
     }
-    let t = crate::theme::Tokens::get(ui.ctx());
+    let t = ui.visuals().clone();
     for r in lit {
-        ui.painter().rect_filled(r, 2.0, t.accent.gamma_multiply(0.22));
+        ui.painter().rect_filled(r, 2.0, t.selection.bg_fill.gamma_multiply(0.22));
     }
     let mut act: Option<(&str, Value, Value)> = None;
-    for (a, z, r, text, scale) in rows {
-        // Presses here are the buttons', not the page's.
-        app.canvas.balloon_rects.push((u32::MAX, r));
-        let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        ui.spacing_mut().item_spacing.x = 4.0 * scale;
-        let size = 10.5 * scale;
-        let button = |label: &str, fill: Color32, color: Color32| {
-            egui::Button::new(RichText::new(label).size(size).color(color)).fill(fill).min_size(egui::vec2(0.0, (ROW - 6.0) * scale))
-        };
-        if ui.add(button("Принять", Color32::from_rgb(220, 245, 226), Color32::from_rgb(25, 105, 45))).on_hover_text("Принять правку в этом предложении").clicked() {
-            act = Some(("review.accept", a.clone(), z.clone()));
-        }
-        if ui.add(button("Отклонить", Color32::from_rgb(253, 228, 225), Color32::from_rgb(165, 35, 25))).on_hover_text("Вернуть это предложение как было").clicked() {
-            act = Some(("review.reject", a.clone(), z.clone()));
-        }
-        if ui.add(button("Комментарий", Color32::from_rgb(238, 238, 238), Color32::from_rgb(40, 40, 40))).on_hover_text("Написать, что не так в этом предложении").clicked() {
-            act = Some(("review.newComment", a, z));
-        }
-        // which sentence, when there is room for some of it
-        if !text.is_empty() && ui.available_width() > 90.0 * scale {
-            ui.add(egui::Label::new(RichText::new(text).size(size).color(Color32::from_rgb(110, 110, 110))).truncate());
-        }
+    let ctx = ui.ctx().clone();
+    for (k, (a, z, r, text, scale)) in rows.into_iter().enumerate() {
+        // Each row is a layer of its own over the page: egui gives a press to the topmost layer under the
+        // pointer, and craft leaves a press on a widget it does not know to egui. On the page's own layer
+        // WordCraft's widgets lie over plain egui buttons and take their presses (0.20).
+        egui::Area::new(egui::Id::unique(("reread_row", k))).order(egui::Order::Middle).fixed_pos(r.min).constrain(false).sense(egui::Sense::hover()).show(&ctx, |ui| {
+            ui.set_clip_rect(view);
+            ui.allocate_ui_with_layout(r.size(), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0 * scale;
+                let size = 10.5 * scale;
+                let button = |label: &str, fill: Color32, color: Color32| {
+                    egui::Button::new(RichText::new(label).size(size).color(color)).fill(fill).min_size(egui::vec2(0.0, (ROW - 6.0) * scale))
+                };
+                if ui.add(button("Принять", Color32::from_rgb(220, 245, 226), Color32::from_rgb(25, 105, 45))).on_hover_text("Принять правку в этом предложении").clicked() {
+                    act = Some(("review.accept", a.clone(), z.clone()));
+                }
+                if ui.add(button("Отклонить", Color32::from_rgb(253, 228, 225), Color32::from_rgb(165, 35, 25))).on_hover_text("Вернуть это предложение как было").clicked() {
+                    act = Some(("review.reject", a.clone(), z.clone()));
+                }
+                if ui.add(button("Комментарий", Color32::from_rgb(238, 238, 238), Color32::from_rgb(40, 40, 40))).on_hover_text("Написать, что не так в этом предложении").clicked() {
+                    act = Some(("review.newComment", a.clone(), z.clone()));
+                }
+                // which sentence, when there is room for some of it
+                if !text.is_empty() && ui.available_width() > 90.0 * scale {
+                    ui.add(egui::Label::new(RichText::new(text.as_str()).size(size).color(Color32::from_rgb(110, 110, 110))).truncate());
+                }
+            });
+        });
     }
     if let Some((cmd, a, z)) = act {
         let _ = app.run("select.range", json!({"anchor": a, "focus": z}));

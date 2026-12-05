@@ -12,14 +12,16 @@ comments, tracked changes, accept and reject by selection, PDF export, localhost
 built from source at the tag in `UPSTREAM` with the few exact replacements in `patch.py`, our name
 and icon, and two files of ours copied in: `review_layout.rs` (the layout of a change on the page)
 and `compare.rs` (the bar, the buttons under a change, versions). Everything else of ReRead is
-`reread.py` and `design.py` beside it, between Claude and the control channel. Nothing is pushed
-to GitHub.
+`reread.py` and `design.py` beside it, between Claude and the control channel. Source:
+github.com/Alrevion/ReRead, MIT or Apache-2.0 like WordCraft.
 
 The patch removes upstream's self-updater (it would replace ReRead with plain WordCraft) and the
-community buttons. It also makes the app start on File › Home (drop a file there) although the
-control channel is on, and makes ⌘Q / Quit ask Save / Don't Save / Cancel instead of ending the
-app at once (winit's `close_requested_on_terminate`, off upstream). Licences, NOTICE and attribution ship inside the app. The app keeps WordCraft's
-settings folder, and some inner texts (Help, About) still say WordCraft.
+community buttons, and About names ReRead "based on WordCraft by the ArtCraft team" without
+ArtCraft's links: WordCraft's brand terms ask that of a modified version
+(`docs/brand/LICENSE-brand.txt`). It also makes the app start on File › Home (drop a file there) although the
+control channel is on. ⌘Q asks Save / Don't Save / Cancel in WordCraft itself since 0.20 (its
+native menu runs `ui.quit`). Licences, NOTICE and attribution ship inside the app. The app keeps WordCraft's
+settings folder, and some inner texts (Help, the menu's About and Quit) still say WordCraft.
 
 ## Guarantees
 
