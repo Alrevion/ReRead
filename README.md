@@ -1,4 +1,6 @@
-# ReRead
+<p align="center"><img src="docs/icon.png" width="128" height="128" alt="ReRead icon"></p>
+
+<h1 align="center">ReRead</h1>
 
 Review contracts and proposals with Claude in a word processor. Claude answers your comments with
 tracked changes; each changed paragraph shows on the page as it was (red) and as it is now (green),
