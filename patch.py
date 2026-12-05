@@ -70,9 +70,10 @@ CHANGES = [
     # upstream's updater would replace ReRead with plain WordCraft
     ("apps/wordcraft/src/main.rs", "app.set_startup_update_check(true);", "app.disable_self_update();"),
     ("crates/ui-egui/src/updates_ui.rs",
-     "Updates are off in this window: WordCraft was started with another program's AppImage settings. "
-     "Start WordCraft from its own menu entry to update it.",
-     "ReRead updates from its own build script: ask Claude to update ReRead, or run build.sh update."),
+     '"Updates are off in this window: WordCraft was started with another program\'s AppImage settings. '
+     'Start WordCraft from its own menu entry to update it."',
+     'if crate::i18n::current().code().starts_with("ru") { "ReRead обновляется своим скриптом сборки: попросите Claude обновить ReRead '
+     'или запустите build.sh update." } else { "ReRead updates from its own build script: ask Claude to update ReRead, or run build.sh update." }'),
     # the community buttons belong to upstream, not to a modified build
     ("crates/ui-egui/src/backstage.rs", "let show_discord = app.ui.show_discord;", "let show_discord = false;"),
     ("crates/ui-egui/src/chrome/title_bar.rs", "if app.ui.show_discord {", "if false {"),
@@ -91,12 +92,14 @@ CHANGES = [
      '                tl!("A free, open-source word processor written from scratch in Rust.\\nPart of the Crafting Apps from the ArtCraft team.")\n'
      '                    .to_string(),\n',
      '                "ReRead".to_string(),\n'
-     '                "Проверка договоров и предложений с Claude.\\nОснован на WordCraft от команды ArtCraft.".to_string(),\n'),
+     '                if crate::i18n::current().code().starts_with("ru") { "Проверка договоров и предложений с Claude.\\nОснован на WordCraft от команды ArtCraft." }\n'
+     '                else { "Review contracts and proposals with Claude.\\nBased on WordCraft by the ArtCraft team." }.to_string(),\n'),
     ("crates/ui-egui/src/credits.rs",
      '            AboutLink::new(tl!("getartcraft.com/apps/wordcraft").to_string(), "https://getartcraft.com/apps/wordcraft"),\n'
      '            AboutLink::new(tl!("Join us on Discord: discord.gg/artcraft").to_string(), "https://discord.gg/artcraft"),\n'
      '            AboutLink::new(tl!("Source code: github.com/storytold/wordcraft").to_string(), "https://github.com/storytold/wordcraft"),\n',
-     '            AboutLink::new("Исходный код: github.com/alrevion/ReRead".to_string(), "https://github.com/alrevion/ReRead"),\n'
+     '            AboutLink::new(if crate::i18n::current().code().starts_with("ru") { "Исходный код: github.com/Alrevion/ReRead" } else { "Source code: github.com/Alrevion/ReRead" }\n'
+     '                .to_string(), "https://github.com/Alrevion/ReRead"),\n'
      '            AboutLink::new("WordCraft: github.com/storytold/wordcraft".to_string(), "https://github.com/storytold/wordcraft"),\n'),
 ]
 

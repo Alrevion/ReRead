@@ -11,7 +11,8 @@ ReRead is a small fork of [WordCraft](https://github.com/storytold/wordcraft), t
 word processor by the ArtCraft team: WordCraft built from source at a release tag, with a few exact
 source replacements (`patch.py`) and two files of its own (`compare.rs`, `review_layout.rs`), plus
 an MCP server for [Claude Code](https://claude.com/claude-code) (`reread.py`). It is not made,
-endorsed or supported by the ArtCraft team. What ReRead adds to the interface is in Russian.
+endorsed or supported by the ArtCraft team. ReRead's own buttons follow WordCraft's interface
+language: English or Russian.
 
 ## What it does
 

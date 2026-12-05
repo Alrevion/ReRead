@@ -67,15 +67,15 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
         themed(ui, ink, line);
         ui.horizontal_wrapped(|ui| {
             if read_only {
-                ui.label(RichText::new("Сравнение версий, только просмотр: красным — как было, зелёным — как стало").strong().color(ink));
+                ui.label(RichText::new(tr("Сравнение версий, только просмотр: красным — как было, зелёным — как стало", "Comparing versions, read only: red is how it was, green is how it is now")).strong().color(ink));
             } else if n + other == 0 {
-                ui.label("Правок нет");
+                ui.label(tr("Правок нет", "No changes"));
             } else {
-                ui.label(RichText::new(waiting_label(n, other)).strong().color(ink));
-                if button("Принять все", "reread-accept-all", "", ui) {
+                ui.label(RichText::new(waiting_label(n, other, ru())).strong().color(ink));
+                if button(tr("Принять все", "Accept all"), "reread-accept-all", "", ui) {
                     act = Some("review.acceptAll");
                 }
-                if button("Отклонить все", "reread-reject-all", "", ui) {
+                if button(tr("Отклонить все", "Reject all"), "reread-reject-all", "", ui) {
                     act = Some("review.rejectAll");
                 }
             }
@@ -83,8 +83,8 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
                 ui.separator();
                 let mode = wordcraft_layout::review_mode();
                 let (mut above, mut beside) = (mode == 1, mode == 2);
-                toggle("Столбиком", "reread-above", "Как было — сверху, как стало — снизу", &mut above, ui);
-                toggle("Рядом", "reread-beside", "Как было — слева, как стало — справа", &mut beside, ui);
+                toggle(tr("Столбиком", "Stacked"), "reread-above", tr("Как было — сверху, как стало — снизу", "How it was above, how it is now below"), &mut above, ui);
+                toggle(tr("Рядом", "Side by side"), "reread-beside", tr("Как было — слева, как стало — справа", "How it was on the left, how it is now on the right"), &mut beside, ui);
                 // a press on the mode already shown leaves it on
                 if above && mode != 1 {
                     wordcraft_layout::set_review_mode(1);
@@ -94,7 +94,7 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
             }
             if !st.list.is_empty() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let name = format!("Версии ({})", st.list.len());
+                    let name = format!("{} ({})", tr("Версии", "Versions"), st.list.len());
                     toggle(&name, "reread-versions", "", &mut st.open, ui);
                 });
             }
@@ -105,8 +105,8 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
         egui::Panel::right("reread_version_list").frame(frame).resizable(false).exact_size(300.0).show(ui, |ui| {
             themed(ui, ink, line);
             ui.add_space(6.0);
-            ui.heading("Версии");
-            ui.label(RichText::new("Каждая версия — текст после правки. Сравнение открывается в отдельном окне, с оформлением.").color(muted));
+            ui.heading(tr("Версии", "Versions"));
+            ui.label(RichText::new(tr("Каждая версия — текст после правки. Сравнение открывается в отдельном окне, с оформлением.", "Each version is the text after an edit. A comparison opens in a window of its own, with the formatting.")).color(muted));
             if let Some(e) = &st.error {
                 ui.colored_label(Color32::from_rgb(200, 40, 40), e);
             }
@@ -117,14 +117,14 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(&v.stem).strong().color(ink));
-                            ui.label(RichText::new(when(&v.time)).color(muted));
+                            ui.label(RichText::new(when(&v.time, ru())).color(muted));
                         });
-                        ui.label(why(&v.why));
+                        ui.label(why(&v.why, ru()));
                         ui.horizontal(|ui| {
-                            if k > 0 && button("Что изменилось", ("reread-changed", k), "Эта версия против предыдущей", ui) {
+                            if k > 0 && button(tr("Что изменилось", "What changed"), ("reread-changed", k), tr("Эта версия против предыдущей", "This version against the one before"), ui) {
                                 cmp = Some((st.list[k - 1].stem.clone(), Some(v.stem.clone())));
                             }
-                            if button("Сравнить с текущим", ("reread-vs-now", k), "Эта версия против текста сейчас", ui) {
+                            if button(tr("Сравнить с текущим", "Compare with now"), ("reread-vs-now", k), tr("Эта версия против текста сейчас", "This version against the text now"), ui) {
                                 cmp = Some((v.stem.clone(), None));
                             }
                         });
@@ -138,9 +138,22 @@ pub fn bar(app: &mut WordApp, ui: &mut egui::Ui) {
         let _ = app.run(cmd, json!({}));
     }
     if let (Some((old, new)), Some(d)) = (cmp, dir.as_deref()) {
-        st.error = compare(app, d, &old, new.as_deref()).err().map(|e| format!("Не получилось сравнить: {e}"));
+        st.error = compare(app, d, &old, new.as_deref()).err().map(|e| format!("{} {e}", tr("Не получилось сравнить:", "Couldn't compare:")));
     }
     ui.ctx().data_mut(|d| d.insert_temp(id, st));
+}
+
+/// ReRead's own words follow the interface language: Russian, or English for every other.
+fn ru() -> bool {
+    crate::i18n::current().code().starts_with("ru")
+}
+
+fn tr(ru_text: &'static str, en_text: &'static str) -> &'static str {
+    tr_in(ru(), ru_text, en_text)
+}
+
+fn tr_in(ru: bool, ru_text: &'static str, en_text: &'static str) -> &'static str {
+    if ru { ru_text } else { en_text }
 }
 
 /// egui's own text and lines in the theme's colours (strong text keeps egui's: give it `ink`).
@@ -251,13 +264,13 @@ pub fn on_page(
                 let button = |label: &str, fill: Color32, color: Color32| {
                     egui::Button::new(RichText::new(label).size(size).color(color)).fill(fill).min_size(egui::vec2(0.0, (ROW - 6.0) * scale))
                 };
-                if ui.add(button("Принять", Color32::from_rgb(220, 245, 226), Color32::from_rgb(25, 105, 45))).on_hover_text("Принять правку в этом предложении").clicked() {
+                if ui.add(button(tr("Принять", "Accept"), Color32::from_rgb(220, 245, 226), Color32::from_rgb(25, 105, 45))).on_hover_text(tr("Принять правку в этом предложении", "Accept the change in this sentence")).clicked() {
                     act = Some(("review.accept", a.clone(), z.clone()));
                 }
-                if ui.add(button("Отклонить", Color32::from_rgb(253, 228, 225), Color32::from_rgb(165, 35, 25))).on_hover_text("Вернуть это предложение как было").clicked() {
+                if ui.add(button(tr("Отклонить", "Reject"), Color32::from_rgb(253, 228, 225), Color32::from_rgb(165, 35, 25))).on_hover_text(tr("Вернуть это предложение как было", "Put this sentence back as it was")).clicked() {
                     act = Some(("review.reject", a.clone(), z.clone()));
                 }
-                if ui.add(button("Комментарий", Color32::from_rgb(238, 238, 238), Color32::from_rgb(40, 40, 40))).on_hover_text("Написать, что не так в этом предложении").clicked() {
+                if ui.add(button(tr("Комментарий", "Comment"), Color32::from_rgb(238, 238, 238), Color32::from_rgb(40, 40, 40))).on_hover_text(tr("Написать, что не так в этом предложении", "Say what is wrong with this sentence")).clicked() {
                     act = Some(("review.newComment", a.clone(), z.clone()));
                 }
                 // which sentence, when there is room for some of it
@@ -292,9 +305,10 @@ fn label(p: &Paragraph, a: usize, z: usize, n: usize) -> String {
         }
         at += r.len;
     }
-    match s.trim() {
-        "" => "(предложение удалено)".into(),
-        s => format!("«{s}»"),
+    match (s.trim(), ru()) {
+        ("", ru) => tr_in(ru, "(предложение удалено)", "(sentence removed)").into(),
+        (s, true) => format!("«{s}»"),
+        (s, false) => format!("“{s}”"),
     }
 }
 
@@ -323,16 +337,23 @@ fn waiting<B: std::ops::Deref<Target = Block>>(blocks: &[B]) -> (usize, usize) {
     (n, other)
 }
 
-fn waiting_label(n: usize, other: usize) -> String {
-    let what = match (n, other) {
-        (0, _) => "Другие правки (оформление, абзацы)".to_string(),
-        (n, o) => {
-            let one = n % 10 == 1 && n % 100 != 11;
-            let rest = if o > 0 { " и другие правки (оформление, абзацы)" } else { "" };
-            format!("Правки в {n} {}{rest}", if one { "предложении" } else { "предложениях" })
+fn waiting_label(n: usize, other: usize, ru: bool) -> String {
+    let others = tr_in(ru, "другие правки (оформление, абзацы)", "other changes (formatting, paragraphs)");
+    let what = match (n, other, ru) {
+        (0, _, true) => "Другие правки (оформление, абзацы)".to_string(),
+        (0, _, false) => "Other changes (formatting, paragraphs)".to_string(),
+        (n, o, _) => {
+            let rest = if o > 0 { format!(" {} {others}", tr_in(ru, "и", "and")) } else { String::new() };
+            let sentences = match ru {
+                true if n % 10 == 1 && n % 100 != 11 => "предложении",
+                true => "предложениях",
+                false if n == 1 => "sentence",
+                false => "sentences",
+            };
+            format!("{} {n} {sentences}{rest}", tr_in(ru, "Правки в", "Changes in"))
         }
     };
-    format!("{what}: примите или отклоните")
+    format!("{what}: {}", tr_in(ru, "примите или отклоните", "accept or reject them"))
 }
 
 /// Versions from `history.jsonl`, read again when it changes.
@@ -355,21 +376,21 @@ fn load(dir: &Path, st: &mut Versions) {
         .collect();
 }
 
-/// "2026-12-03 14:20:11" → "03.12 14:20".
-fn when(time: &str) -> String {
+/// "2026-12-03 14:20:11" → "03.12 14:20", or "2026-12-03 14:20" in English.
+fn when(time: &str, ru: bool) -> String {
     match (time.get(5..7), time.get(8..10), time.get(11..16)) {
-        (Some(m), Some(d), Some(hm)) => format!("{d}.{m} {hm}"),
-        _ => time.to_string(),
+        (Some(m), Some(d), Some(hm)) if ru => format!("{d}.{m} {hm}"),
+        _ => time.get(..16).unwrap_or(time).to_string(),
     }
 }
 
 /// Why a version appeared, as reread.py wrote it.
-fn why(w: &str) -> String {
+fn why(w: &str, ru: bool) -> String {
     match w {
-        "state before Claude's edit" | "read" | "compare" | "export" => "Ваши правки".into(),
-        "adopted from the open window" => "Взят из открытого окна".into(),
-        _ if w.starts_with("opened ") => format!("Открыт файл {}", &w[7..]),
-        _ if w.starts_with("new copy ") => format!("Новая копия файла: {}", &w[9..]),
+        "state before Claude's edit" | "read" | "compare" | "export" => tr_in(ru, "Ваши правки", "Your edits").into(),
+        "adopted from the open window" => tr_in(ru, "Взят из открытого окна", "Taken from the open window").into(),
+        _ if w.starts_with("opened ") => format!("{} {}", tr_in(ru, "Открыт файл", "Opened"), &w[7..]),
+        _ if w.starts_with("new copy ") => format!("{} {}", tr_in(ru, "Новая копия файла:", "New copy of the file:"), &w[9..]),
         _ => format!("Claude: {w}"),
     }
 }
@@ -379,8 +400,8 @@ fn why(w: &str) -> String {
 fn compare(app: &mut WordApp, dir: &Path, old: &str, new: Option<&str>) -> Result<(), String> {
     let version = |stem: &str| wordcraft_engine::io::open_path(&dir.join("versions").join(format!("{stem}.docx")));
     let (after, name) = match new {
-        Some(v) => (version(v)?, format!("Что изменилось в {v}")),
-        None => (app.session.doc.clone(), format!("{old} против текущего {}", chrono::Local::now().format("%H-%M-%S"))),
+        Some(v) => (version(v)?, format!("{} {v}", tr("Что изменилось в", "What changed in"))),
+        None => (app.session.doc.clone(), format!("{old} {} {}", tr("против текущего", "against now"), chrono::Local::now().format("%H-%M-%S"))),
     };
     let to = dir.join(COMPARED);
     std::fs::create_dir_all(&to).map_err(|e| e.to_string())?;
@@ -405,10 +426,14 @@ fn accepted(doc: Document) -> Result<Document, String> {
 mod tests {
     #[test]
     fn labels_read_right() {
-        assert_eq!(super::waiting_label(1, 0), "Правки в 1 предложении: примите или отклоните");
-        assert_eq!(super::waiting_label(3, 1), "Правки в 3 предложениях и другие правки (оформление, абзацы): примите или отклоните");
-        assert_eq!(super::waiting_label(0, 2), "Другие правки (оформление, абзацы): примите или отклоните");
-        assert_eq!(super::when("2026-12-03 14:20:11"), "03.12 14:20");
-        assert_eq!(super::why("state before Claude's edit"), "Ваши правки");
+        assert_eq!(super::waiting_label(1, 0, true), "Правки в 1 предложении: примите или отклоните");
+        assert_eq!(super::waiting_label(3, 1, true), "Правки в 3 предложениях и другие правки (оформление, абзацы): примите или отклоните");
+        assert_eq!(super::waiting_label(0, 2, true), "Другие правки (оформление, абзацы): примите или отклоните");
+        assert_eq!(super::waiting_label(1, 0, false), "Changes in 1 sentence: accept or reject them");
+        assert_eq!(super::waiting_label(3, 1, false), "Changes in 3 sentences and other changes (formatting, paragraphs): accept or reject them");
+        assert_eq!(super::when("2026-12-03 14:20:11", true), "03.12 14:20");
+        assert_eq!(super::when("2026-12-03 14:20:11", false), "2026-12-03 14:20");
+        assert_eq!(super::why("state before Claude's edit", true), "Ваши правки");
+        assert_eq!(super::why("opened a.docx", false), "Opened a.docx");
     }
 }
