@@ -110,8 +110,9 @@ An imported `.docx` keeps its own design.
 
 Automatic. A launchd agent (`com.alrevion.reread.update`, at login and daily at 13:00) runs a copy of
 `build.sh` from `~/Library/Application Support/ReRead/build`: on a new WordCraft release it applies
-`patch.py`, builds, runs the live test in a hidden window and installs only if everything passed.
-An open ReRead is never closed: a notification asks to close it. A failure keeps the old app and
+`patch.py`, builds, runs the live test in a hidden window and installs only if everything passed,
+then says so in a notification ("ReRead обновлён: WordCraft v…"). This check is ReRead's own:
+WordCraft's built-in updater stays off. An open ReRead is never closed: a notification asks to close it. A failure keeps the old app and
 shows a dialog with a button that copies the report (`update-error.txt`); a release that failed to
 patch, build or test is not retried until `./build.sh` is run again.
 

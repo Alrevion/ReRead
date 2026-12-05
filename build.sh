@@ -166,6 +166,10 @@ cp reread.py design.py "$LIB/"
 echo "$TAG" > UPSTREAM
 echo "$TAG" > "$LIB/installed"
 rm -f "$LIB/failed" "$REPORT"
+# an automatic update says what it installed, so a new WordCraft release is never missed
+if [[ $MODE == auto ]]; then
+  osascript -e "display notification \"ReRead обновлён: WordCraft $TAG\" with title \"ReRead\"" || true
+fi
 
 if [[ $MODE != auto ]]; then
   # automatic updates run from a copy, so they need no access to the project folder
