@@ -37,9 +37,10 @@ CHANGES = [
      "        return;\n    }\n    if super::review::place(ctx, pb, p, block, body_top) {\n        return;\n    }\n"
      "    place_para_in_flow(ctx, pb, p, block, body_top);\n}\n"),
     ("crates/layout/src/cache.rs", "    opts.proof.hash(&mut h);\n", "    opts.proof.hash(&mut h);\n    opts.review.hash(&mut h);\n"),
-    ("crates/engine/src/session/layout.rs", "            bookmark_error: None,\n        };",
+    ("crates/engine/src/session/layout.rs", "            bookmark_error: None,\n            ..revisions\n        };",
      "            bookmark_error: None,\n"
-     "            review: if self.view.show_markup { wordcraft_layout::review_mode() } else { 0 },\n        };"),
+     "            review: if self.view.show_markup { wordcraft_layout::review_mode() } else { 0 },\n"
+     "            ..revisions\n        };"),
     ("crates/engine/src/session/layout.rs", "let rev = (self.rev, wordcraft_proof::dictionary_generation());",
      "let rev = (self.rev, wordcraft_proof::dictionary_generation() + wordcraft_layout::review_generation());"),
     # what goes with it (compare.rs): the bar over the page with the versions beside it, and under

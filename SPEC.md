@@ -3,8 +3,8 @@
 Writing documents together with Claude: select text, comment, watch the fixes appear as tracked
 changes, accept or reject them, get a final PDF in a standard layout.
 
-Status: 0.4.0, public; ReRead's own words follow WordCraft's interface language, Russian or
-English for every other (2026-12-05).
+Status: 0.4.1, public, on WordCraft v0.20.2; ReRead's own words follow WordCraft's interface
+language, Russian or English for every other (2026-12-08).
 
 ## Design: a small fork of WordCraft
 

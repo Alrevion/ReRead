@@ -127,7 +127,7 @@ The end looks like this; the last line means ReRead is installed:
 logic ok
 live ok /private/var/folders/…/reread-test-…
 …
-Ready: /Users/you/Applications/ReRead.app (v0.20.1)
+Ready: /Users/you/Applications/ReRead.app (v0.20.2)
 ```
 
 ### 6. Check
